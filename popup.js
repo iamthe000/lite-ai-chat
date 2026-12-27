@@ -10,10 +10,13 @@ const DEFAULTS = {
   limitSidebar: true,
   sidebarLimit: 10,
   hideDecor: true,
-  stripExtra: true,
+  // 背景・グラデーション・画像等を削る設定は初期OFF。
+  // 文字が見えなくなる環境があったため、必要な人だけONにする。
+  stripExtra: false,
   // フォントは初期状態では触らない。必要な人だけONにする。
   stripFont: false,
   lacV2: false,
+  lacV3: false,
 };
 
 const CHECKBOXES = [
@@ -29,6 +32,13 @@ const CHECKBOXES = [
 ];
 
 chrome.storage.sync.get(DEFAULTS, (settings) => {
+  // v3移行: 対象サイトを開く前にポップアップを開いた場合も、
+  // 旧デフォルトで保存済みの stripExtra を一度だけOFFに寄せる。
+  if (!settings.lacV3) {
+    settings.stripExtra = false;
+    settings.lacV3 = true;
+    chrome.storage.sync.set({ stripExtra: false, lacV3: true });
+  }
   for (const key of CHECKBOXES) {
     document.getElementById(key).checked = !!settings[key];
   }

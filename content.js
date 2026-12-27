@@ -29,12 +29,15 @@ const DEFAULTS = {
   limitSidebar: true,
   sidebarLimit: 10,
   hideDecor: true,
-  stripExtra: true,
+  // 背景・グラデーション・画像等を削る設定は初期OFF。
+  // 文字が見えなくなる環境があったため、必要な人だけONにする。
+  stripExtra: false,
   // フォントは初期状態では触らない。必要な人だけONにする。
   // 既存設定にこのキーがない場合も false になり、サイト本来の
   // フォントに戻る。
   stripFont: false,
   lacV2: false,
+  lacV3: false,
 };
 
 let settings = { ...DEFAULTS };
@@ -1050,6 +1053,7 @@ function start() {
 
 chrome.storage.sync.get(DEFAULTS, (stored) => {
   settings = { ...DEFAULTS, ...stored };
+  const migrated = {};
   // v2移行: 旧デフォルト（直近20件・履歴30件）のままなら、
   // より削った値に寄せる。自分で変えた人はポップアップで戻せる。
   if (!stored.lacV2) {
@@ -1062,11 +1066,21 @@ chrome.storage.sync.get(DEFAULTS, (stored) => {
       10
     );
     settings.lacV2 = true;
-    chrome.storage.sync.set({
-      keepRecent: settings.keepRecent,
-      sidebarLimit: settings.sidebarLimit,
-      lacV2: true,
-    });
+    migrated.keepRecent = settings.keepRecent;
+    migrated.sidebarLimit = settings.sidebarLimit;
+    migrated.lacV2 = true;
+  }
+  // v3移行: 「背景・グラデーション・画像等を削る」は初期OFFにする。
+  // 旧デフォルトで保存済みのONも一度だけOFFに寄せる。以後ポップアップで
+  // ONに戻した場合は、その選択を維持する。
+  if (!stored.lacV3) {
+    settings.stripExtra = false;
+    settings.lacV3 = true;
+    migrated.stripExtra = false;
+    migrated.lacV3 = true;
+  }
+  if (Object.keys(migrated).length > 0) {
+    chrome.storage.sync.set(migrated);
   }
   if (document.body) {
     start();
