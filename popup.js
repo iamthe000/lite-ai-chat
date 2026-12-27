@@ -2,6 +2,7 @@
 
 const DEFAULTS = {
   enabled: true,
+  extremeMode: true,
   reduceEffects: true,
   trimHistory: true,
   keepRecent: 10,
@@ -15,6 +16,7 @@ const DEFAULTS = {
 
 const CHECKBOXES = [
   "enabled",
+  "extremeMode",
   "reduceEffects",
   "trimHistory",
   "hideSidebar",

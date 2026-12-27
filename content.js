@@ -7,6 +7,9 @@
 //  3. サイドバーを丸ごと隠す（ボタンで戻せる）。隠さない場合は履歴を絞る
 //  4. 装飾・提案チップ・宣伝・免責文・アバター等を隠し、
 //     メッセージ操作ボタンはホバー時だけ出す
+//  5. 極端モード: 見た目をほぼ素のHTMLにする。背景・色・影・角丸・
+//     余白の装飾を全部剥がし、白地に黒文字、リンクは青下線、
+//     ボタンと入力欄は枠だけの素朴な見た目にする（ポップアップで戻せる）
 //
 // 入力欄の保護が最優先。Geminiでは入力欄を含む大きなコンテナにも
 // enable-aurora のような装飾系クラスが付くため、クラス名の部分一致で
@@ -17,6 +20,7 @@
 
 const DEFAULTS = {
   enabled: true,
+  extremeMode: true,
   reduceEffects: true,
   trimHistory: true,
   keepRecent: 10,
@@ -296,6 +300,149 @@ html.lac-enabled [role="textbox"] {
   visibility: visible !important;
   opacity: 1 !important;
 }
+/* ---- 極端モード: CSSほぼなし、素のHTMLに近づける ----
+   レイアウト（display / position / flex）とスクロールは壊さない。
+   剥がすのは見た目の装飾だけ: 背景・色・影・角丸・枠・余白・
+   フォント・擬似要素の飾り。白地に黒文字、リンクは青下線。
+   入力欄とボタンは枠だけ残して使える状態を保つ。 */
+html.lac-enabled.lac-extreme {
+  background: #fff !important;
+  color: #000 !important;
+  color-scheme: light !important;
+}
+html.lac-enabled.lac-extreme body {
+  background: #fff !important;
+  color: #000 !important;
+  font: 16px/1.6 system-ui, sans-serif !important;
+}
+html.lac-enabled.lac-extreme *,
+html.lac-enabled.lac-extreme *::before,
+html.lac-enabled.lac-extreme *::after {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: inherit !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mix-blend-mode: normal !important;
+  clip-path: none !important;
+  mask: none !important;
+  -webkit-mask: none !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-family: system-ui, sans-serif !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+/* 擬似要素の飾り（グラデーション玉、装飾アイコン等）は消す */
+html.lac-enabled.lac-extreme *::before,
+html.lac-enabled.lac-extreme *::after {
+  content: none !important;
+}
+/* 余白の装飾を剥がす。本文の段落とリストだけ最低限残す */
+html.lac-enabled.lac-extreme * {
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+}
+html.lac-enabled.lac-extreme p,
+html.lac-enabled.lac-extreme li {
+  margin: 0.4em 0 !important;
+}
+html.lac-enabled.lac-extreme ul,
+html.lac-enabled.lac-extreme ol {
+  padding-left: 1.5em !important;
+}
+html.lac-enabled.lac-extreme h1 { font-size: 1.5em !important; }
+html.lac-enabled.lac-extreme h2 { font-size: 1.3em !important; }
+html.lac-enabled.lac-extreme h3 { font-size: 1.15em !important; }
+html.lac-enabled.lac-extreme h4,
+html.lac-enabled.lac-extreme h5,
+html.lac-enabled.lac-extreme h6 { font-size: 1em !important; }
+html.lac-enabled.lac-extreme a {
+  color: #00e !important;
+  text-decoration: underline !important;
+}
+/* ボタンは素のHTMLボタン風に。送信ボタンもこれで見える */
+html.lac-enabled.lac-extreme button,
+html.lac-enabled.lac-extreme [role="button"],
+html.lac-enabled.lac-extreme select {
+  background: #eee !important;
+  color: #000 !important;
+  border: 1px solid #888 !important;
+  padding: 2px 8px !important;
+  cursor: pointer !important;
+}
+html.lac-enabled.lac-extreme button:disabled {
+  color: #888 !important;
+  cursor: default !important;
+}
+/* 入力欄は白地に黒枠。ここが消えたり見えなくなったりしないことが最優先 */
+html.lac-enabled.lac-extreme rich-textarea,
+html.lac-enabled.lac-extreme textarea,
+html.lac-enabled.lac-extreme input,
+html.lac-enabled.lac-extreme [contenteditable="true"],
+html.lac-enabled.lac-extreme [contenteditable=""],
+html.lac-enabled.lac-extreme [role="textbox"],
+html.lac-enabled.lac-extreme .ql-editor,
+html.lac-enabled.lac-extreme .ProseMirror {
+  background: #fff !important;
+  color: #000 !important;
+  border: 1px solid #000 !important;
+  padding: 8px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  cursor: text !important;
+}
+html.lac-enabled.lac-extreme :focus-visible {
+  outline: 2px solid #00e !important;
+  outline-offset: 1px !important;
+}
+/* コード・表・引用・区切り線は最低限の枠だけ */
+html.lac-enabled.lac-extreme pre,
+html.lac-enabled.lac-extreme code {
+  font-family: ui-monospace, monospace !important;
+  background: #f4f4f4 !important;
+}
+html.lac-enabled.lac-extreme pre {
+  border: 1px solid #ccc !important;
+  padding: 8px !important;
+  overflow: auto !important;
+}
+html.lac-enabled.lac-extreme table {
+  border-collapse: collapse !important;
+}
+html.lac-enabled.lac-extreme th,
+html.lac-enabled.lac-extreme td {
+  border: 1px solid #999 !important;
+  padding: 2px 6px !important;
+}
+html.lac-enabled.lac-extreme blockquote {
+  border-left: 3px solid #ccc !important;
+  padding-left: 0.8em !important;
+}
+html.lac-enabled.lac-extreme hr {
+  border-top: 1px solid #999 !important;
+}
+html.lac-enabled.lac-extreme img,
+html.lac-enabled.lac-extreme video,
+html.lac-enabled.lac-extreme canvas {
+  max-width: 100% !important;
+  max-height: 25vh !important;
+  height: auto !important;
+}
+/* アイコンSVGは黒一色に（送信矢印などが見えるように） */
+html.lac-enabled.lac-extreme svg {
+  color: #000 !important;
+  fill: currentColor !important;
+}
 #lac-bar {
   position: fixed;
   left: 8px;
@@ -329,6 +476,10 @@ function injectStyle() {
 function applyRootClasses() {
   const root = document.documentElement;
   root.classList.toggle("lac-enabled", !!settings.enabled);
+  root.classList.toggle(
+    "lac-extreme",
+    !!(settings.enabled && settings.extremeMode)
+  );
   root.classList.toggle(
     "lac-effects",
     !!(settings.enabled && settings.reduceEffects)
