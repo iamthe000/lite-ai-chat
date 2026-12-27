@@ -309,6 +309,35 @@ html.lac-enabled.lac-extreme {
   background: #fff !important;
   color: #000 !important;
   color-scheme: light !important;
+  /* ダークテーマ側の色変数を白地用に上書きする。
+     これをしないと、背景だけ白くなって文字色変数が白のまま残り、
+     白地に白文字で読めなくなる（特にGemini）。 */
+  --gem-sys-color--on-surface: #000 !important;
+  --gem-sys-color--on-surface-variant: #333 !important;
+  --gem-sys-color--surface: #fff !important;
+  --gem-sys-color--surface-container: #fff !important;
+  --gem-sys-color--surface-container-low: #fff !important;
+  --gem-sys-color--surface-container-high: #f4f4f4 !important;
+  --mat-sys-on-surface: #000 !important;
+  --mat-sys-on-surface-variant: #333 !important;
+  --mat-sys-surface: #fff !important;
+  --mdc-theme-on-surface: #000 !important;
+  --mdc-theme-surface: #fff !important;
+  --text-primary: #000 !important;
+  --text-secondary: #333 !important;
+  --text-tertiary: #555 !important;
+  --main-surface-primary: #fff !important;
+  --main-surface-secondary: #f4f4f4 !important;
+  --sidebar-surface-primary: #fff !important;
+  --bg-000: #fff !important;
+  --bg-100: #fff !important;
+  --bg-200: #f4f4f4 !important;
+  --text-000: #000 !important;
+  --text-100: #000 !important;
+  --text-200: #333 !important;
+  --text-300: #333 !important;
+  --text-400: #555 !important;
+  --text-500: #555 !important;
 }
 html.lac-enabled.lac-extreme body {
   background: #fff !important;
@@ -320,7 +349,10 @@ html.lac-enabled.lac-extreme *::before,
 html.lac-enabled.lac-extreme *::after {
   background-color: transparent !important;
   background-image: none !important;
-  color: inherit !important;
+  /* inheritだと、途中の要素やShadow DOM境界で白文字が残ることがある。
+     継承に頼らず全要素を直接黒にする。 */
+  color: #000 !important;
+  caret-color: #000 !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -339,7 +371,7 @@ html.lac-enabled.lac-extreme *::after {
   letter-spacing: normal !important;
   text-transform: none !important;
   font-family: system-ui, sans-serif !important;
-  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-fill-color: #000 !important;
 }
 /* 擬似要素の飾り（グラデーション玉、装飾アイコン等）は消す */
 html.lac-enabled.lac-extreme *::before,
@@ -368,6 +400,7 @@ html.lac-enabled.lac-extreme h5,
 html.lac-enabled.lac-extreme h6 { font-size: 1em !important; }
 html.lac-enabled.lac-extreme a {
   color: #00e !important;
+  -webkit-text-fill-color: #00e !important;
   text-decoration: underline !important;
 }
 /* ボタンは素のHTMLボタン風に。送信ボタンもこれで見える */
@@ -376,12 +409,14 @@ html.lac-enabled.lac-extreme [role="button"],
 html.lac-enabled.lac-extreme select {
   background: #eee !important;
   color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
   border: 1px solid #888 !important;
   padding: 2px 8px !important;
   cursor: pointer !important;
 }
 html.lac-enabled.lac-extreme button:disabled {
-  color: #888 !important;
+  color: #666 !important;
+  -webkit-text-fill-color: #666 !important;
   cursor: default !important;
 }
 /* 入力欄は白地に黒枠。ここが消えたり見えなくなったりしないことが最優先 */
@@ -395,6 +430,8 @@ html.lac-enabled.lac-extreme .ql-editor,
 html.lac-enabled.lac-extreme .ProseMirror {
   background: #fff !important;
   color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  caret-color: #000 !important;
   border: 1px solid #000 !important;
   padding: 8px !important;
   visibility: visible !important;
@@ -439,9 +476,20 @@ html.lac-enabled.lac-extreme canvas {
   height: auto !important;
 }
 /* アイコンSVGは黒一色に（送信矢印などが見えるように） */
-html.lac-enabled.lac-extreme svg {
+html.lac-enabled.lac-extreme svg,
+html.lac-enabled.lac-extreme svg * {
   color: #000 !important;
-  fill: currentColor !important;
+  fill: #000 !important;
+}
+html.lac-enabled.lac-extreme ::placeholder {
+  color: #666 !important;
+  -webkit-text-fill-color: #666 !important;
+  opacity: 1 !important;
+}
+html.lac-enabled.lac-extreme ::selection {
+  background: #bcd6ff !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
 }
 #lac-bar {
   position: fixed;
@@ -464,6 +512,87 @@ html.lac-enabled.lac-extreme svg {
   background: rgba(64, 64, 64, 0.9);
 }
 `;
+
+
+// Gemini等のWeb ComponentsはShadow DOMの中に文字色を持つことがあり、
+// 通常のスタイルシートでは届かず、白地に白文字が残る。
+// 開いているShadow Rootへ極端モード用の文字色だけを直接入れる。
+const SHADOW_EXTREME_STYLE = `
+:host {
+  color: #000 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  --gem-sys-color--on-surface: #000 !important;
+  --gem-sys-color--on-surface-variant: #333 !important;
+  --gem-sys-color--surface: #fff !important;
+  --mat-sys-on-surface: #000 !important;
+  --mat-sys-surface: #fff !important;
+  --text-primary: #000 !important;
+  --text-secondary: #333 !important;
+}
+*, *::before, *::after, ::slotted(*) {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  caret-color: #000 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+a, ::slotted(a) {
+  color: #00e !important;
+  -webkit-text-fill-color: #00e !important;
+}
+button, [role="button"], select {
+  background: #eee !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+input, textarea, [contenteditable], [role="textbox"] {
+  background: #fff !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  caret-color: #000 !important;
+}
+::placeholder {
+  color: #666 !important;
+  -webkit-text-fill-color: #666 !important;
+  opacity: 1 !important;
+}
+svg, svg * {
+  color: #000 !important;
+  fill: #000 !important;
+}
+`;
+const lacShadowRoots = new Set();
+
+function applyExtremeToShadowRoots() {
+  const active = !!(settings.enabled && settings.extremeMode);
+  if (!active) {
+    for (const root of lacShadowRoots) {
+      const style = root.querySelector("#lac-shadow-extreme");
+      if (style) style.remove();
+    }
+    lacShadowRoots.clear();
+    return;
+  }
+  const visit = (root) => {
+    for (const el of root.querySelectorAll("*")) {
+      const shadow = el.shadowRoot;
+      if (!shadow) continue;
+      if (!shadow.querySelector("#lac-shadow-extreme")) {
+        const style = document.createElement("style");
+        style.id = "lac-shadow-extreme";
+        style.textContent = SHADOW_EXTREME_STYLE;
+        shadow.appendChild(style);
+      }
+      lacShadowRoots.add(shadow);
+      visit(shadow);
+    }
+  };
+  visit(document);
+  for (const root of lacShadowRoots) {
+    if (!root.host || !root.host.isConnected) lacShadowRoots.delete(root);
+  }
+}
 
 function injectStyle() {
   if (document.getElementById("lac-style")) return;
@@ -759,6 +888,7 @@ function refresh() {
     hideDecor();
     lightenMedia();
   }
+  applyExtremeToShadowRoots();
   // 最後に必ず入力欄を守る。
   unhideProtected();
   applyRootClasses();
