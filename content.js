@@ -122,14 +122,21 @@ const SIDEBAR_SELECTORS = {
 };
 
 // 装飾・余分なUIの候補。
-// [class*="aurora"] のような広い部分一致は使わない。
-// Geminiでは入力欄の祖先にも enable-aurora が付いて入力欄が消えた。
+// [class*="aurora"] のような広い部分一致も使うが、hideDecor 側で
+// 「文字もボタンも入力欄も含まない空の装飾」だけを隠し、
+// それ以外（入力欄の祖先など）は背景だけ剥がす。入力欄は消えない。
 const DECOR_SELECTORS = [
   ".aurora-background",
-  '[class*="aurora-background"]',
+  '[class*="aurora"]',
+  '[class*="glow"]',
+  '[class*="gradient"]',
+  '[class*="blob"]',
+  '[class*="blur-blob"]',
+  '[class*="background-effect"]',
+  '[class*="bg-effect"]',
+  '[class*="hero-background"]',
+  '[class*="ambient"]',
   ".input-gradient",
-  '[class*="gradient-overlay"]',
-  '[class*="glow-effect"]',
   '[class*="upsell"]',
   '[class*="promo-banner"]',
   '[data-testid="prompt-suggestion"]',
@@ -189,14 +196,46 @@ html.lac-enabled.lac-strip pre,
 html.lac-enabled.lac-strip code {
   font-family: ui-monospace, monospace !important;
 }
-/* グラデーション背景を剥がす。グラデーション文字は単色に戻して読めるように */
-html.lac-enabled.lac-strip [class*="gradient"] {
+/* 背景画像・グラデーションを全要素・擬似要素から剥がす。
+   Geminiの青いaurora（ぶわ〜ん）もこれで消える。土台は単色だけ残す。
+   グラデーション文字は単色に戻して読めるようにする。 */
+html.lac-enabled.lac-strip,
+html.lac-enabled.lac-strip body {
   background-image: none !important;
+}
+html.lac-enabled.lac-strip *,
+html.lac-enabled.lac-strip *::before,
+html.lac-enabled.lac-strip *::after {
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mix-blend-mode: normal !important;
+  will-change: auto !important;
+}
+html.lac-enabled.lac-strip [class*="gradient"] {
   -webkit-text-fill-color: currentColor !important;
+}
+/* 装飾系クラスを持つ要素は、背景色の青いぼかし玉ごと透明にする。
+   入力欄を含む祖先にも付くことがあるが、透明にするのは背景だけなので
+   入力欄・本文・ボタンはそのまま見える。 */
+html.lac-enabled.lac-strip [class*="aurora"],
+html.lac-enabled.lac-strip [class*="glow"],
+html.lac-enabled.lac-strip [class*="blob"],
+html.lac-enabled.lac-strip [class*="ambient"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  animation: none !important;
 }
 /* 画像は小さく。クリックすれば元の表示に戻れるサイトが多い */
 html.lac-enabled.lac-strip img {
-  max-height: 40vh !important;
+  max-height: 25vh !important;
   object-fit: contain;
 }
 /* アバターは消す */
@@ -239,10 +278,14 @@ html.lac-enabled .lac-hidden {
 }
 /* 入力欄を含む装飾コンテナは、隠す代わりに背景だけ剥がす */
 html.lac-enabled .lac-flat {
+  background-color: transparent !important;
   background-image: none !important;
   animation: none !important;
   box-shadow: none !important;
+  text-shadow: none !important;
   filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 /* 入力欄自体は常に見える状態を保つ（祖先の display:none には
    JS側のガードで対処する。ここでは透明化系だけ防ぐ） */
@@ -381,6 +424,18 @@ function handleSidebar() {
     : 0;
 }
 
+// 空の装飾だけ隠してよいか。文字・ボタン・リンク・入力欄・
+// メッセージ本文を含む要素は隠さず、背景だけ剥がす（lac-flat）。
+function isEmptyDecor(el) {
+  if (containsProtected(el)) return false;
+  if (el.querySelector("button, a, input, select, textarea, [role='button']")) {
+    return false;
+  }
+  if (el.closest(PROTECTED_SELECTOR)) return false;
+  const text = (el.textContent || "").trim();
+  return text.length === 0;
+}
+
 function hideDecor() {
   const shouldHide = !!(settings.enabled && settings.hideDecor);
   const selectors = [...DECOR_SELECTORS, ...SITE_DECOR_SELECTORS[SITE]];
@@ -391,7 +446,48 @@ function hideDecor() {
     } catch {
       continue;
     }
-    for (const el of found) setHidden(el, shouldHide);
+    for (const el of found) {
+      if (!shouldHide) {
+        setHidden(el, false);
+      } else if (isEmptyDecor(el)) {
+        setHidden(el, true);
+      } else {
+        // 入力欄の祖先・本文・ボタン入りは隠さない。背景だけ剥がす。
+        el.classList.remove("lac-hidden");
+        el.classList.add("lac-flat");
+      }
+    }
+  }
+  hideDecorativeGraphics(shouldHide);
+}
+
+// 装飾SVG・canvasを隠す。ボタンの中のアイコン（送信矢印など）、
+// 入力欄・メッセージ本文の中の図は触らない。
+function hideDecorativeGraphics(shouldHide) {
+  for (const el of document.querySelectorAll("svg, canvas")) {
+    const inInteractive = el.closest(
+      "button, a, [role='button'], " + PROTECTED_SELECTOR
+    );
+    const inMessage = MESSAGE_SELECTORS[SITE].some((selector) => {
+      try {
+        return !!el.closest(selector);
+      } catch {
+        return false;
+      }
+    });
+    if (inInteractive || inMessage) {
+      if (!shouldHide) setHidden(el, false);
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    const cls = (el.getAttribute("class") || "").toLowerCase();
+    const decorative =
+      el.getAttribute("aria-hidden") === "true" ||
+      el.getAttribute("role") === "presentation" ||
+      /aurora|glow|gradient|blob|ambient|decor|background/.test(cls) ||
+      rect.width >= 200 ||
+      rect.height >= 200;
+    if (decorative) setHidden(el, shouldHide);
   }
 }
 
@@ -403,8 +499,13 @@ function lightenMedia() {
     img.loading = "lazy";
     img.decoding = "async";
   }
-  for (const video of document.querySelectorAll("video:not([preload])")) {
+  for (const video of document.querySelectorAll("video")) {
     video.preload = "none";
+    video.removeAttribute("autoplay");
+    if (!video.paused && !video.controls) video.pause();
+  }
+  for (const frame of document.querySelectorAll('iframe[aria-hidden="true"]')) {
+    setHidden(frame, true);
   }
 }
 
