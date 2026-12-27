@@ -4,18 +4,23 @@ const DEFAULTS = {
   enabled: true,
   reduceEffects: true,
   trimHistory: true,
-  keepRecent: 20,
+  keepRecent: 10,
+  hideSidebar: true,
   limitSidebar: true,
-  sidebarLimit: 30,
+  sidebarLimit: 10,
   hideDecor: true,
+  stripExtra: true,
+  lacV2: false,
 };
 
 const CHECKBOXES = [
   "enabled",
   "reduceEffects",
   "trimHistory",
+  "hideSidebar",
   "limitSidebar",
   "hideDecor",
+  "stripExtra",
 ];
 
 chrome.storage.sync.get(DEFAULTS, (settings) => {

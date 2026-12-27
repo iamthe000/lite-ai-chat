@@ -22,10 +22,15 @@
     <label class="row indent">
       表示する直近の件数
       <select id="keepRecent">
+        <option value="6">6</option>
         <option value="10">10</option>
         <option value="20">20</option>
         <option value="40">40</option>
       </select>
+    </label>
+    <label class="row">
+      <input type="checkbox" id="hideSidebar" />
+      サイドバーを丸ごと隠す
     </label>
     <label class="row">
       <input type="checkbox" id="limitSidebar" />
@@ -33,9 +38,13 @@
     </label>
     <label class="row">
       <input type="checkbox" id="hideDecor" />
-      装飾要素を隠す
+      装飾・提案・宣伝・免責文を隠す
     </label>
-    <p class="note">設定は開いているタブにすぐ反映されます。</p>
+    <label class="row">
+      <input type="checkbox" id="stripExtra" />
+      フォント・画像・アバター等を削る
+    </label>
+    <p class="note">設定は開いているタブにすぐ反映されます。入力欄は隠しません。</p>
     <script src="popup.js"></script>
   </body>
 </html>
