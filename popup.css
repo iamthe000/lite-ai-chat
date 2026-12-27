@@ -1,0 +1,39 @@
+body {
+  width: 260px;
+  margin: 0;
+  padding: 12px 14px;
+  font: 13px system-ui, sans-serif;
+  color: #222;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.row.main {
+  font-weight: 600;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 6px;
+  padding-bottom: 9px;
+}
+
+.row.indent {
+  padding-left: 24px;
+  cursor: default;
+}
+
+.note {
+  margin: 10px 0 0;
+  color: #777;
+  font-size: 12px;
+}
