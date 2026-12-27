@@ -251,6 +251,97 @@ html.lac-enabled.lac-strip [class*="ambient"] {
   box-shadow: none !important;
   animation: none !important;
 }
+/* 背景を剥がすと土台は白地になるので、文字色も必ず黒に寄せる。
+   これがないと、ダークテーマの白文字が白地に残って読めなくなる
+   （極端モードOFF・背景削るONで実際に起きた）。
+   極端モードの文字色強制を、背景を削る設定にも適用する。 */
+html.lac-enabled.lac-strip {
+  background: #fff !important;
+  color: #000 !important;
+  color-scheme: light !important;
+  --gem-sys-color--on-surface: #000 !important;
+  --gem-sys-color--on-surface-variant: #333 !important;
+  --gem-sys-color--surface: #fff !important;
+  --gem-sys-color--surface-container: #fff !important;
+  --gem-sys-color--surface-container-low: #fff !important;
+  --gem-sys-color--surface-container-high: #f4f4f4 !important;
+  --mat-sys-on-surface: #000 !important;
+  --mat-sys-on-surface-variant: #333 !important;
+  --mat-sys-surface: #fff !important;
+  --mdc-theme-on-surface: #000 !important;
+  --mdc-theme-surface: #fff !important;
+  --text-primary: #000 !important;
+  --text-secondary: #333 !important;
+  --text-tertiary: #555 !important;
+  --main-surface-primary: #fff !important;
+  --main-surface-secondary: #f4f4f4 !important;
+  --sidebar-surface-primary: #fff !important;
+  --bg-000: #fff !important;
+  --bg-100: #fff !important;
+  --bg-200: #f4f4f4 !important;
+  --text-000: #000 !important;
+  --text-100: #000 !important;
+  --text-200: #333 !important;
+  --text-300: #333 !important;
+  --text-400: #555 !important;
+  --text-500: #555 !important;
+}
+html.lac-enabled.lac-strip body {
+  background: #fff !important;
+  color: #000 !important;
+}
+html.lac-enabled.lac-strip *,
+html.lac-enabled.lac-strip *::before,
+html.lac-enabled.lac-strip *::after {
+  /* inheritだと途中の要素やShadow DOM境界で白文字が残ることがある */
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  caret-color: #000 !important;
+}
+html.lac-enabled.lac-strip a {
+  color: #00e !important;
+  -webkit-text-fill-color: #00e !important;
+}
+/* ボタンは暗い地に白文字のことがあるので、地も明るくする */
+html.lac-enabled.lac-strip button,
+html.lac-enabled.lac-strip [role="button"],
+html.lac-enabled.lac-strip select {
+  background-color: #eee !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+html.lac-enabled.lac-strip button:disabled {
+  color: #666 !important;
+  -webkit-text-fill-color: #666 !important;
+}
+html.lac-enabled.lac-strip rich-textarea,
+html.lac-enabled.lac-strip textarea,
+html.lac-enabled.lac-strip input,
+html.lac-enabled.lac-strip [contenteditable="true"],
+html.lac-enabled.lac-strip [contenteditable=""],
+html.lac-enabled.lac-strip [role="textbox"],
+html.lac-enabled.lac-strip .ql-editor,
+html.lac-enabled.lac-strip .ProseMirror {
+  background-color: #fff !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  caret-color: #000 !important;
+}
+html.lac-enabled.lac-strip svg,
+html.lac-enabled.lac-strip svg * {
+  color: #000 !important;
+  fill: #000 !important;
+}
+html.lac-enabled.lac-strip ::placeholder {
+  color: #666 !important;
+  -webkit-text-fill-color: #666 !important;
+  opacity: 1 !important;
+}
+html.lac-enabled.lac-strip ::selection {
+  background: #bcd6ff !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+}
 /* 画像は小さく。クリックすれば元の表示に戻れるサイトが多い */
 html.lac-enabled.lac-strip img {
   max-height: 25vh !important;
@@ -530,8 +621,10 @@ html.lac-enabled.lac-extreme ::selection {
 
 // Gemini等のWeb ComponentsはShadow DOMの中に文字色を持つことがあり、
 // 通常のスタイルシートでは届かず、白地に白文字が残る。
-// 開いているShadow Rootへ極端モード用の文字色だけを直接入れる。
-const SHADOW_EXTREME_STYLE = `
+// 開いているShadow Rootへ文字色だけを直接入れる。
+// 背景を削る設定（stripExtra）でも土台が白地になるので、
+// 極端モードだけでなく stripExtra がONのときも適用する。
+const SHADOW_READABLE_STYLE = `
 :host {
   color: #000 !important;
   background-color: transparent !important;
@@ -578,12 +671,18 @@ svg, svg * {
 `;
 const lacShadowRoots = new Set();
 
-function applyExtremeToShadowRoots() {
-  const active = !!(settings.enabled && settings.extremeMode);
+function applyReadableTextToShadowRoots() {
+  const active = !!(
+    settings.enabled &&
+    (settings.extremeMode || settings.stripExtra)
+  );
   if (!active) {
     for (const root of lacShadowRoots) {
-      const style = root.querySelector("#lac-shadow-extreme");
-      if (style) style.remove();
+      for (const style of root.querySelectorAll(
+        "#lac-shadow-readable, #lac-shadow-extreme"
+      )) {
+        style.remove();
+      }
     }
     lacShadowRoots.clear();
     return;
@@ -592,10 +691,13 @@ function applyExtremeToShadowRoots() {
     for (const el of root.querySelectorAll("*")) {
       const shadow = el.shadowRoot;
       if (!shadow) continue;
-      if (!shadow.querySelector("#lac-shadow-extreme")) {
+      // 旧バージョンの注入が残っていたら新しいものに替える
+      const old = shadow.querySelector("#lac-shadow-extreme");
+      if (old) old.remove();
+      if (!shadow.querySelector("#lac-shadow-readable")) {
         const style = document.createElement("style");
-        style.id = "lac-shadow-extreme";
-        style.textContent = SHADOW_EXTREME_STYLE;
+        style.id = "lac-shadow-readable";
+        style.textContent = SHADOW_READABLE_STYLE;
         shadow.appendChild(style);
       }
       lacShadowRoots.add(shadow);
@@ -906,7 +1008,7 @@ function refresh() {
     hideDecor();
     lightenMedia();
   }
-  applyExtremeToShadowRoots();
+  applyReadableTextToShadowRoots();
   // 最後に必ず入力欄を守る。
   unhideProtected();
   applyRootClasses();
