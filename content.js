@@ -2,7 +2,8 @@
 
 // lite-ai-chat: Gemini / ChatGPT / Muse のWeb版を軽くする content script。
 //  1. 重いCSS（アニメーション、トランジション、backdrop-filter、影、
-//     グラデーション、Webフォント）を止める
+//     グラデーション）を止める。フォントのシステムフォント化は
+//     独立設定で、初期状態では触らない
 //  2. 長い会話の古いメッセージを非表示にしてDOM描画を減らす（ボタンで戻せる）
 //  3. サイドバーを丸ごと隠す（ボタンで戻せる）。隠さない場合は履歴を絞る
 //  4. 装飾・提案チップ・宣伝・免責文・アバター等を隠し、
@@ -29,6 +30,10 @@ const DEFAULTS = {
   sidebarLimit: 10,
   hideDecor: true,
   stripExtra: true,
+  // フォントは初期状態では触らない。必要な人だけONにする。
+  // 既存設定にこのキーがない場合も false になり、サイト本来の
+  // フォントに戻る。
+  stripFont: false,
   lacV2: false,
 };
 
@@ -187,17 +192,26 @@ html.lac-enabled.lac-effects *::after {
   mix-blend-mode: normal !important;
   will-change: auto !important;
 }
-/* Webフォントの描画をやめてシステムフォントにする（コードは等幅のまま） */
-html.lac-enabled.lac-strip body,
-html.lac-enabled.lac-strip button,
-html.lac-enabled.lac-strip input,
-html.lac-enabled.lac-strip textarea,
-html.lac-enabled.lac-strip select,
-html.lac-enabled.lac-strip [contenteditable] {
+/* フォントは独立設定。ONのときだけWebフォントの描画をやめて
+   システムフォントにする（コードは等幅のまま）。
+   OFFなら極端モードでもサイト本来のフォントを触らない。 */
+html.lac-enabled.lac-font body,
+html.lac-enabled.lac-font button,
+html.lac-enabled.lac-font input,
+html.lac-enabled.lac-font textarea,
+html.lac-enabled.lac-font select,
+html.lac-enabled.lac-font [contenteditable] {
   font-family: system-ui, sans-serif !important;
 }
-html.lac-enabled.lac-strip pre,
-html.lac-enabled.lac-strip code {
+html.lac-enabled.lac-font.lac-extreme *,
+html.lac-enabled.lac-font.lac-extreme *::before,
+html.lac-enabled.lac-font.lac-extreme *::after {
+  font-family: system-ui, sans-serif !important;
+}
+html.lac-enabled.lac-font pre,
+html.lac-enabled.lac-font code,
+html.lac-enabled.lac-font.lac-extreme pre,
+html.lac-enabled.lac-font.lac-extreme code {
   font-family: ui-monospace, monospace !important;
 }
 /* 背景画像・グラデーションを全要素・擬似要素から剥がす。
@@ -303,7 +317,8 @@ html.lac-enabled [role="textbox"] {
 /* ---- 極端モード: CSSほぼなし、素のHTMLに近づける ----
    レイアウト（display / position / flex）とスクロールは壊さない。
    剥がすのは見た目の装飾だけ: 背景・色・影・角丸・枠・余白・
-   フォント・擬似要素の飾り。白地に黒文字、リンクは青下線。
+   擬似要素の飾り。フォントは独立設定がONのときだけ触る。
+   白地に黒文字、リンクは青下線。
    入力欄とボタンは枠だけ残して使える状態を保つ。 */
 html.lac-enabled.lac-extreme {
   background: #fff !important;
@@ -342,7 +357,8 @@ html.lac-enabled.lac-extreme {
 html.lac-enabled.lac-extreme body {
   background: #fff !important;
   color: #000 !important;
-  font: 16px/1.6 system-ui, sans-serif !important;
+  font-size: 16px !important;
+  line-height: 1.6 !important;
 }
 html.lac-enabled.lac-extreme *,
 html.lac-enabled.lac-extreme *::before,
@@ -370,7 +386,6 @@ html.lac-enabled.lac-extreme *::after {
   scroll-behavior: auto !important;
   letter-spacing: normal !important;
   text-transform: none !important;
-  font-family: system-ui, sans-serif !important;
   -webkit-text-fill-color: #000 !important;
 }
 /* 擬似要素の飾り（グラデーション玉、装飾アイコン等）は消す */
@@ -445,7 +460,6 @@ html.lac-enabled.lac-extreme :focus-visible {
 /* コード・表・引用・区切り線は最低限の枠だけ */
 html.lac-enabled.lac-extreme pre,
 html.lac-enabled.lac-extreme code {
-  font-family: ui-monospace, monospace !important;
   background: #f4f4f4 !important;
 }
 html.lac-enabled.lac-extreme pre {
@@ -616,6 +630,10 @@ function applyRootClasses() {
   root.classList.toggle(
     "lac-strip",
     !!(settings.enabled && settings.stripExtra)
+  );
+  root.classList.toggle(
+    "lac-font",
+    !!(settings.enabled && settings.stripFont)
   );
   root.classList.toggle("lac-no-sidebar", sidebarHidden);
 }

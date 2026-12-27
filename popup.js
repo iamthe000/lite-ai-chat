@@ -11,6 +11,8 @@ const DEFAULTS = {
   sidebarLimit: 10,
   hideDecor: true,
   stripExtra: true,
+  // フォントは初期状態では触らない。必要な人だけONにする。
+  stripFont: false,
   lacV2: false,
 };
 
@@ -23,6 +25,7 @@ const CHECKBOXES = [
   "limitSidebar",
   "hideDecor",
   "stripExtra",
+  "stripFont",
 ];
 
 chrome.storage.sync.get(DEFAULTS, (settings) => {
